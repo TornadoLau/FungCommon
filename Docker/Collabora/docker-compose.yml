@@ -30,9 +30,9 @@ services:
       - "traefik.http.routers.collabora.tls.certresolver=production"
       - "traefik.http.services.collabora.loadbalancer.server.port=9980"
 
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
+#    volumes:
+#      - /etc/localtime:/etc/localtime:ro
+#      - /etc/timezone:/etc/timezone:ro
 
 networks:
   onstage:
