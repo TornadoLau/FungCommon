@@ -1,0 +1,68 @@
+services:
+  mariadb:
+    image:
+      mariadb:latest
+    volumes:
+      - ./mariadb_data:/var/lib/mysql
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: LmmIslnd11!(
+      MARIADB_DATABASE: ghost
+      MARIADB_USER: ghost
+      MARIADB_PASSWORD: ghost
+    networks:
+      - backstage
+
+  app:
+    image: ghost:alpine
+    restart: always
+    ports:
+      - 19060:2368
+    environment:
+      # see https://ghost.org/docs/config/#configuration-options
+      database__client: mysql
+      database__connection__host: db
+      database__connection__user: ghost
+      database__connection__password: ghost
+      database__connection__database: ghost
+      # this url value is just an example, and is likely wrong for your environment!
+      # url: http://192.168.10.107:19050
+      url: https://www.hongkonglamma.com
+      # contrary to the default mentioned in the linked documentation, this image defaults to NODE_ENV=production (so dev>
+      #NODE_ENV: development
+    volumes:
+      - ./ghostdb:/var/lib/ghost/content
+    depends_on:
+      - mariadb
+    links:
+      - mariadb:db
+    networks:
+      - onstage
+      - backstage
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=onstage
+      # Create a router called fung_ghost listening on the web and websecure entrypoint
+      - traefik.http.routers.hklamma_ghost.entrypoints=web, websecure
+      # Apply a host rule specifying the domain the service will respond to
+      - traefik.http.routers.hklamma_ghost.rule=Host(`www.hongkonglamma.com`) || Host(`hongkonglamma.com`)
+      # Force TLS
+      - traefik.http.routers.hklamma_ghost.tls=true
+      - traefik.http.routers.hklamma_ghost.tls.certresolver=production
+#      - traefik.http.middlewares.ghost_https.redirectscheme.scheme=https
+#      - traefik.http.routers.fung_ghost.middlewares=ghost_https@docker
+      # Send traffic to the container via port 8080
+      - traefik.http.services.hklamma_ghost.loadbalancer.server.port=2368
+#      - traefik.http.routers.hklamma_ghost.middlewares=hklamma_redirect
+#      - traefik.http.middlewares.hklamma_redirect.redirectregex.regex=^(http|https)://(?:www\.)?(.+)
+#      - traefik.http.middlewares.hklamma_redirect.redirectregex.replacement=$${1}://www.$${2}
+#      - traefik.http.middlewares.hklamma_redirect.redirectregex.permanent=true
+#      - traefik.http.middlewares.hklamma_https.redirectscheme.scheme=https
+#      - traefik.http.middlewares.hklamma_redirect.redirectregex.regex=^(http|https)://hongkonlamma.com/(.+)
+#      - traefik.http.middlewares.hklamma_redirect.redirectregex.replacement=$${1}://www.hongkonglamma.com/$${2}
+
+networks:
+  backstage:
+    external: true
+  onstage:
+    external: true
